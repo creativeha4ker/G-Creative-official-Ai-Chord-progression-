@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { Download, Loader2, Music2 } from 'lucide-react';
+import { Download, Loader2, Music2, Sparkles } from 'lucide-react';
 import { GuitarDiagram } from './components/GuitarDiagram';
 import { HarmonicTelemetryGrid } from './components/HarmonicTelemetryGrid';
 import { LiveRecorderPanel } from './components/LiveRecorderPanel';
@@ -74,6 +74,15 @@ const FALLBACK_MODES: ModeDefinition[] = [
   },
 ];
 
+
+type HarmonyInsights = {
+  harmonicSummary: string;
+  styleAnalysis: string;
+  voicingSuggestions: string[];
+  choirAndBassNotes: string;
+  substitutionIdeas: string[];
+};
+
 export default function App() {
   const [engineStatus, setEngineStatus] = useState<EngineStatus | null>(null);
   const [modes, setModes] = useState<ModeDefinition[]>(FALLBACK_MODES);
@@ -82,6 +91,8 @@ export default function App() {
   const [analysis, setAnalysis] = useState<AnalysisResult | null>(null);
   const [isAnalyzing, setIsAnalyzing] = useState(false);
   const [errorBanner, setErrorBanner] = useState<string | null>(null);
+  const [harmonyInsights, setHarmonyInsights] = useState<HarmonyInsights | null>(null);
+  const [isGeneratingInsights, setIsGeneratingInsights] = useState(false);
 
   // Audio playback & timeline state
   const audioRef = useRef<HTMLAudioElement | null>(null);
@@ -129,6 +140,7 @@ export default function App() {
     setCurrentTime(0);
     setLoopSegment(null);
     setAnalysis(result);
+    setHarmonyInsights(null);
     const firstValid = result.chords.find((c) => c.chordName !== 'N.C.') ?? result.chords[0] ?? null;
     setSelectedChordId(firstValid?.id ?? null);
   };
@@ -228,6 +240,27 @@ export default function App() {
       }
     } catch {
       // ignore
+    }
+  };
+
+
+  const handleGenerateHarmonyInsights = async () => {
+    if (!analysis) return;
+    setIsGeneratingInsights(true);
+    setErrorBanner(null);
+    try {
+      const resp = await fetch(apiUrl('/api/harmony-insights'), {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ recordingId: analysis.recordingId }),
+      });
+      const data = await resp.json();
+      if (!resp.ok) throw new Error(data.error || 'Gemini harmony insights could not be generated.');
+      setHarmonyInsights(data as HarmonyInsights);
+    } catch (err) {
+      setErrorBanner(err instanceof Error ? err.message : 'Gemini harmony insights could not be generated.');
+    } finally {
+      setIsGeneratingInsights(false);
     }
   };
 
@@ -440,6 +473,29 @@ export default function App() {
         {analysis ? (
           <div className="space-y-6">
             <HarmonicTelemetryGrid analysis={analysis} activeChord={activeChord} />
+
+            <section className="bg-[#11151E] border border-[#2D364B] rounded-xl p-4 sm:p-5 space-y-4">
+              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                <div>
+                  <h2 className="font-display text-lg font-semibold text-[#F4F5F7] flex items-center gap-2"><Sparkles className="w-4 h-4 text-[#E5A93C]" /> Gemini Gospel & Harmony Insights</h2>
+                  <p className="text-xs text-[#9AA3B5] mt-1">AI suggestions based on the chords detected from your recording.</p>
+                </div>
+                <button type="button" onClick={handleGenerateHarmonyInsights} disabled={isGeneratingInsights} className="inline-flex items-center justify-center gap-2 px-4 py-2.5 min-h-[42px] rounded-lg bg-[#E5A93C] text-[#090B10] text-sm font-semibold disabled:opacity-50">
+                  {isGeneratingInsights ? <Loader2 className="w-4 h-4 animate-spin" /> : <Sparkles className="w-4 h-4" />}
+                  {isGeneratingInsights ? 'Generating…' : harmonyInsights ? 'Regenerate Insights' : 'Generate AI Insights'}
+                </button>
+              </div>
+              {harmonyInsights && (
+                <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 text-sm">
+                  <div className="space-y-1"><h3 className="text-[#E5A93C] font-semibold">Harmonic Summary</h3><p className="text-[#D5D9E2] whitespace-pre-wrap">{harmonyInsights.harmonicSummary}</p></div>
+                  <div className="space-y-1"><h3 className="text-[#E5A93C] font-semibold">Style Analysis</h3><p className="text-[#D5D9E2] whitespace-pre-wrap">{harmonyInsights.styleAnalysis}</p></div>
+                  <div className="space-y-1"><h3 className="text-[#E5A93C] font-semibold">Piano & Guitar Voicings</h3><ul className="list-disc pl-5 text-[#D5D9E2] space-y-1">{harmonyInsights.voicingSuggestions.map((item, index) => <li key={index}>{item}</li>)}</ul></div>
+                  <div className="space-y-1"><h3 className="text-[#E5A93C] font-semibold">Choir & Bass Notes</h3><p className="text-[#D5D9E2] whitespace-pre-wrap">{harmonyInsights.choirAndBassNotes}</p></div>
+                  <div className="space-y-1 lg:col-span-2"><h3 className="text-[#E5A93C] font-semibold">Chord Substitution Ideas</h3><ul className="list-disc pl-5 text-[#D5D9E2] space-y-1">{harmonyInsights.substitutionIdeas.map((item, index) => <li key={index}>{item}</li>)}</ul></div>
+                </div>
+              )}
+            </section>
+
 
             <WaveformTimeline
               analysis={analysis}
