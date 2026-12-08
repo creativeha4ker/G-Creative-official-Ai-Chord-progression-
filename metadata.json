@@ -1,0 +1,6 @@
+{
+  "name": "G-Creative Official AI Chord Detector",
+  "description": "Real-time audio signal processing workstation for musical key detection, chord progression analysis, Gospel and African harmony, movable-Do solfa, BPM tracking, and MIDI export.",
+  "requestFramePermissions": ["microphone"],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
