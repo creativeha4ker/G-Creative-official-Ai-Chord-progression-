@@ -1,0 +1,9 @@
+node_modules
+dist
+android
+.git
+.github
+.env
+.env.*
+storage
+*.log
