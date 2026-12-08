@@ -2,7 +2,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import type { AnalysisResult, SavedRecordingSummary } from '../src/types/music.js';
 
-const STORAGE_ROOT = path.resolve(process.cwd(), 'storage');
+const STORAGE_ROOT = path.resolve(process.env.STORAGE_ROOT || path.join(process.cwd(), 'storage'));
 const AUDIO_DIR = path.join(STORAGE_ROOT, 'audio');
 const ANALYSES_DIR = path.join(STORAGE_ROOT, 'analyses');
 const LIBRARY_INDEX_PATH = path.join(STORAGE_ROOT, 'library.json');
