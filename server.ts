@@ -27,6 +27,36 @@ import type { AnalysisMode } from './src/types/music.js';
 const PORT = Number(process.env.PORT) || 3000;
 const app = express();
 
+// Allow the bundled Capacitor Android WebView and explicitly configured web origins.
+const allowedOrigins = new Set([
+  'https://localhost',
+  'capacitor://localhost',
+  'http://localhost',
+  ...(process.env.CORS_ORIGINS ?? '').split(',').map((value) => value.trim()).filter(Boolean),
+]);
+app.use((req, res, next) => {
+  const origin = req.headers.origin;
+  if (!origin || allowedOrigins.has(origin)) {
+    if (origin) {
+      res.setHeader('Access-Control-Allow-Origin', origin);
+      res.setHeader('Vary', 'Origin');
+    }
+    res.setHeader('Access-Control-Allow-Methods', 'GET,POST,PATCH,DELETE,OPTIONS');
+    res.setHeader('Access-Control-Allow-Headers', 'Content-Type,Authorization');
+    if (req.method === 'OPTIONS') {
+      res.status(204).end();
+      return;
+    }
+    next();
+    return;
+  }
+  if (req.method === 'OPTIONS') {
+    res.status(403).end();
+    return;
+  }
+  next();
+});
+
 app.use(express.json({ limit: '4mb' }));
 
 ensureStorageDirs();
@@ -65,6 +95,8 @@ function validateMode(raw: unknown): AnalysisMode {
   }
   return 'standard';
 }
+
+app.get('/health', (_req, res) => res.json({ ok: true, service: 'G-Creative Official AI Chord Detector' }));
 
 app.get('/api/engine-status', async (_req, res) => {
   try {
