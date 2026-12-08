@@ -93,9 +93,9 @@ export default function App() {
   const fetchInitialData = async () => {
     try {
       const [statusResp, modesResp, recResp] = await Promise.all([
-        fetch(apiUrl('/api/engine-status'),
-        fetch(apiUrl('/api/modes'),
-        fetch(apiUrl('/api/recordings'),
+        fetch(apiUrl('/api/engine-status')),
+        fetch(apiUrl('/api/modes')),
+        fetch(apiUrl('/api/recordings')),
       ]);
       if (statusResp.ok) setEngineStatus(await statusResp.json());
       if (modesResp.ok) setModes(await modesResp.json());
@@ -114,7 +114,7 @@ export default function App() {
 
   const refreshRecordings = async () => {
     try {
-      const resp = await fetch(apiUrl('/api/recordings');
+      const resp = await fetch(apiUrl('/api/recordings'));
       if (resp.ok) setRecordings(await resp.json());
     } catch {
       // ignore
@@ -148,7 +148,7 @@ export default function App() {
       formData.append('sourceType', sourceType);
       if (title) formData.append('title', title);
 
-      const resp = await fetch(apiUrl('/api/analyze', {
+      const resp = await fetch(apiUrl('/api/analyze'), {
         method: 'POST',
         body: formData,
       });
@@ -169,7 +169,7 @@ export default function App() {
     setIsAnalyzing(true);
     setErrorBanner(null);
     try {
-      const resp = await fetch(apiUrl(`/api/recordings/${id}`);
+      const resp = await fetch(apiUrl(`/api/recordings/${id}`));
       const data = await resp.json();
       if (!resp.ok) throw new Error(data.error || 'Could not load saved recording.');
       applyLoadedAnalysis(data as AnalysisResult);
@@ -185,7 +185,7 @@ export default function App() {
     setErrorBanner(null);
     setSelectedMode(mode);
     try {
-      const resp = await fetch(apiUrl(`/api/recordings/${id}/reanalyze`, {
+      const resp = await fetch(apiUrl(`/api/recordings/${id}/reanalyze`), {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ mode }),
@@ -203,7 +203,7 @@ export default function App() {
 
   const handleRenameRecording = async (id: string, title: string) => {
     try {
-      const resp = await fetch(apiUrl(`/api/recordings/${id}`, {
+      const resp = await fetch(apiUrl(`/api/recordings/${id}`), {
         method: 'PATCH',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ title }),
@@ -216,7 +216,7 @@ export default function App() {
 
   const handleDeleteRecording = async (id: string) => {
     try {
-      const resp = await fetch(apiUrl(`/api/recordings/${id}`, { method: 'DELETE' });
+      const resp = await fetch(apiUrl(`/api/recordings/${id}`), { method: 'DELETE' });
       if (resp.ok) {
         if (analysis?.recordingId === id) {
           if (audioRef.current) audioRef.current.pause();
